@@ -23,6 +23,12 @@ HEADERS = {
     'User-Agent': 'AI-in-Classics Atlas Scraper (+https://github.com/DataDrivenHumanities/AI-in-Classics)'
 }
 
+# Disable proxy to avoid proxy errors
+PROXIES = {
+    'http': None,
+    'https': None,
+}
+
 @dataclass
 class Lemma:
     lemma: str
@@ -42,7 +48,7 @@ class InflectedForm:
 
 def fetch(url: str, session: requests.Session, timeout: int = 30) -> str:
     """Fetch URL with error handling."""
-    r = session.get(url, headers=HEADERS, timeout=timeout)
+    r = session.get(url, headers=HEADERS, proxies=PROXIES, timeout=timeout)
     r.raise_for_status()
     return r.text
 
@@ -168,7 +174,7 @@ def main():
     
     # Configuration
     START_PAGE = 1
-    NUM_PAGES = 5  # Start with 5 pages for testing
+    NUM_PAGES = 100  # Start with 5 pages for testing
     DELAY = 0.5
     SAMPLE_SIZE = 10  # Only scrape inflections for first 10 lemmas
     INFLECTION_DELAY = 1.0

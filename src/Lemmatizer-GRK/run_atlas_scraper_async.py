@@ -24,6 +24,12 @@ HEADERS = {
     'User-Agent': 'AI-in-Classics Atlas Scraper (+https://github.com/DataDrivenHumanities/AI-in-Classics)'
 }
 
+# Disable proxy to avoid proxy errors
+PROXIES = {
+    'http': None,
+    'https': None,
+}
+
 @dataclass
 class Lemma:
     lemma: str
@@ -45,7 +51,7 @@ async def fetch_async(session: aiohttp.ClientSession, url: str, retry_count: int
     """Fetch URL asynchronously with retry logic."""
     for attempt in range(retry_count):
         try:
-            async with session.get(url, headers=HEADERS, timeout=aiohttp.ClientTimeout(total=30)) as response:
+            async with session.get(url, headers=HEADERS, proxy=None, timeout=aiohttp.ClientTimeout(total=30)) as response:
                 response.raise_for_status()
                 return await response.text()
         except (aiohttp.ClientError, asyncio.TimeoutError) as e:
@@ -227,21 +233,21 @@ async def main_async():
     print("PERSEUS ATLAS LEMMAS AND CONJUGATIONS SCRAPER - ASYNC BATCH")
     print("="*70)
     
-    # Configuration
+    # Configuration - MAXED OUT FOR FULL DATABASE SCRAPING
     START_PAGE = 1
-    END_PAGE = None  # Set to None to scrape all pages, or a number to limit
-    MAX_PAGES = 10000  # Safety limit
+    END_PAGE = None  # None = scrape ALL pages
+    MAX_PAGES = 20000  # Safety limit (Perseus has ~19,673 lemmas)
     
-    CONCURRENT_PAGES = 10  # Number of pages to fetch concurrently
-    CONCURRENT_LEMMAS = 15  # Number of lemmas to scrape concurrently
+    CONCURRENT_PAGES = 25  # Max concurrent page requests
+    CONCURRENT_LEMMAS = 30  # Max concurrent lemma detail requests
     
     CHECKPOINT_INTERVAL = 1000  # Save checkpoint every N lemmas
     
     start_time = time.time()
     
-    # Create aiohttp session with connection pooling
-    connector = aiohttp.TCPConnector(limit=50, limit_per_host=20)
-    timeout = aiohttp.ClientTimeout(total=60)
+    # Create aiohttp session with aggressive connection pooling
+    connector = aiohttp.TCPConnector(limit=100, limit_per_host=50, force_close=False)
+    timeout = aiohttp.ClientTimeout(total=60, connect=10)
     
     async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
         # Step 1: Scrape lemma lists
